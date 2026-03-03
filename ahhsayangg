@@ -1,0 +1,467 @@
+#!/bin/bash
+
+# ==================================================
+# PTERODACTYL ULTIMATE TOOL - FULL EXPLOIT EDITION
+# ==================================================
+# Password Default Panel: 1
+# Auto Get Username & Reset
+# Dengan Animasi Keren!
+# ==================================================
+
+# Color Codes
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+PURPLE='\033[0;35m'
+CYAN='\033[0;36m'
+WHITE='\033[1;37m'
+NC='\033[0m'
+
+# Animasi typing effect
+typing_effect() {
+    text="$1"
+    delay=0.05
+    for ((i=0; i<${#text}; i++)); do
+        echo -n "${text:$i:1}"
+        sleep $delay
+    done
+    echo ""
+}
+
+# Loading animation
+loading_anim() {
+    chars="/-\|"
+    for ((i=0; i<20; i++)); do
+        for ((j=0; j<${#chars}; j++)); do
+            echo -ne "${YELLOW}${chars:$j:1}${NC} \r"
+            sleep 0.1
+        done
+    done
+}
+
+# Progress bar
+progress_bar() {
+    local duration=$1
+    local steps=20
+    for ((i=0; i<=steps; i++)); do
+        percent=$((i * 100 / steps))
+        bar=$(printf "%-${steps}s" "=")
+        echo -ne "${GREEN}[${bar// /=}>] ${percent}%${NC}\r"
+        sleep $(bc <<< "scale=2; $duration / $steps")
+    done
+    echo ""
+}
+
+# Banner keren
+show_banner() {
+    clear
+    echo -e "${RED}╔══════════════════════════════════════════════════════════╗${NC}"
+    echo -e "${RED}║${GREEN}                                                          ${RED}║${NC}"
+    echo -e "${RED}║${YELLOW}      ██████╗ ████████╗███████╗██████╗  ██████╗          ${RED}║${NC}"
+    echo -e "${RED}║${YELLOW}      ██╔══██╗╚══██╔══╝██╔════╝██╔══██╗██╔═══██╗         ${RED}║${NC}"
+    echo -e "${RED}║${YELLOW}      ██████╔╝   ██║   █████╗  ██████╔╝██║   ██║         ${RED}║${NC}"
+    echo -e "${RED}║${YELLOW}      ██╔═══╝    ██║   ██╔══╝  ██╔══██╗██║   ██║         ${RED}║${NC}"
+    echo -e "${RED}║${YELLOW}      ██║        ██║   ███████╗██║  ██║╚██████╔╝         ${RED}║${NC}"
+    echo -e "${RED}║${YELLOW}      ╚═╝        ╚═╝   ╚══════╝╚═╝  ╚═╝ ╚═════╝          ${RED}║${NC}"
+    echo -e "${RED}║${GREEN}                                                          ${RED}║${NC}"
+    echo -e "${RED}║${PURPLE}        U L T I M A T E   T O O L   v 2 . 0               ${RED}║${NC}"
+    echo -e "${RED}║${CYAN}                                                          ${RED}║${NC}"
+    echo -e "${RED}║${WHITE}       PASSWORD DEFAULT: ${YELLOW}\"1\"${WHITE} | AUTO GET USERNAME     ${RED}║${NC}"
+    echo -e "${RED}║${WHITE}       FULL EXPLOIT MODE - FOR VPS SENDIRI               ${RED}║${NC}"
+    echo -e "${RED}╚══════════════════════════════════════════════════════════╝${NC}"
+    echo ""
+    
+    # Animasi welcome
+    typing_effect "${GREEN}Initializing Pterodactyl Ultimate Tool...${NC}"
+    sleep 0.5
+    typing_effect "${YELLOW}Loading modules...${NC}"
+    loading_anim
+    echo ""
+}
+
+# Check root
+check_root() {
+    if [[ $EUID -ne 0 ]]; then
+        echo -e "${RED}[ERROR] Script harus dijalankan sebagai root!${NC}"
+        exit 1
+    fi
+}
+
+# Find Pterodactyl installation
+find_ptero() {
+    echo -ne "${BLUE}[*] Mencari instalasi Pterodactyl... ${NC}"
+    
+    if [ -d "/var/www/pterodactyl" ]; then
+        PTERO_DIR="/var/www/pterodactyl"
+        echo -e "${GREEN}Found!${NC}"
+    elif [ -d "/var/www/html/pterodactyl" ]; then
+        PTERO_DIR="/var/www/html/pterodactyl"
+        echo -e "${GREEN}Found!${NC}"
+    else
+        echo -e "${RED}Not Found!${NC}"
+        echo -e "${YELLOW}Masukkan path manual: ${NC}"
+        read -p "> " PTERO_DIR
+        if [ ! -d "$PTERO_DIR" ]; then
+            echo -e "${RED}Path tidak valid!${NC}"
+            exit 1
+        fi
+    fi
+    sleep 0.5
+}
+
+# Get database info
+get_db_config() {
+    echo -ne "${BLUE}[*] Mengekstrak konfigurasi database... ${NC}"
+    
+    if [ -f "$PTERO_DIR/.env" ]; then
+        DB_HOST=$(grep DB_HOST $PTERO_DIR/.env | cut -d '=' -f2)
+        DB_PORT=$(grep DB_PORT $PTERO_DIR/.env | cut -d '=' -f2)
+        DB_DATABASE=$(grep DB_DATABASE $PTERO_DIR/.env | cut -d '=' -f2)
+        DB_USERNAME=$(grep DB_USERNAME $PTERO_DIR/.env | cut -d '=' -f2)
+        DB_PASSWORD=$(grep DB_PASSWORD $PTERO_DIR/.env | cut -d '=' -f2)
+        
+        echo -e "${GREEN}Success!${NC}"
+    else
+        echo -e "${RED}Failed!${NC}"
+        exit 1
+    fi
+}
+
+# Function untuk reset password dengan default "1"
+reset_with_default() {
+    echo -e "${YELLOW}╔════════════════════════════════════════╗${NC}"
+    echo -e "${YELLOW}║    RESET PASSWORD ADMIN (ID 1)        ║${NC}"
+    echo -e "${YELLOW}╚════════════════════════════════════════╝${NC}"
+    
+    # Cari username admin
+    echo -ne "${BLUE}[*] Mencari username admin... ${NC}"
+    if command -v mysql &> /dev/null; then
+        ADMIN_USER=$(mysql -h $DB_HOST -P $DB_PORT -u $DB_USERNAME -p$DB_PASSWORD $DB_DATABASE -sN -e "SELECT username FROM users WHERE id = 1 OR root_admin = 1 LIMIT 1;" 2>/dev/null)
+        
+        if [ -n "$ADMIN_USER" ]; then
+            echo -e "${GREEN}Found: ${YELLOW}$ADMIN_USER${NC}"
+        else
+            echo -e "${RED}Not Found! Menggunakan 'admin'${NC}"
+            ADMIN_USER="admin"
+        fi
+    else
+        echo -e "${RED}MySQL client unavailable${NC}"
+        ADMIN_USER="admin"
+    fi
+    
+    # Password default "1"
+    DEFAULT_PASS="1"
+    
+    echo -e "${CYAN}[INFO] Username: ${WHITE}$ADMIN_USER${NC}"
+    echo -e "${CYAN}[INFO] Password Baru: ${WHITE}$DEFAULT_PASS${NC}"
+    
+    echo -ne "${BLUE}[*] Mereset password... ${NC}"
+    
+    # Generate hash untuk password "1"
+    cd $PTERO_DIR
+    
+    # Coba method 1: menggunakan php artisan
+    HASH=$(php -r "echo password_hash('$DEFAULT_PASS', PASSWORD_BCRYPT);" 2>/dev/null)
+    
+    if [ -n "$HASH" ]; then
+        mysql -h $DB_HOST -P $DB_PORT -u $DB_USERNAME -p$DB_PASSWORD $DB_DATABASE -e "UPDATE users SET password = '$HASH' WHERE id = 1;" 2>/dev/null
+        
+        if [ $? -eq 0 ]; then
+            echo -e "${GREEN}SUCCESS!${NC}"
+            
+            # Simpan info
+            echo "===================================" >> /root/ptero_admin_access.txt
+            echo "Admin Pterodactyl - $(date)" >> /root/ptero_admin_access.txt
+            echo "Username: $ADMIN_USER" >> /root/ptero_admin_access.txt
+            echo "Password: $DEFAULT_PASS" >> /root/ptero_admin_access.txt
+            echo "===================================" >> /root/ptero_admin_access.txt
+            
+            echo ""
+            echo -e "${GREEN}╔════════════════════════════════════════╗${NC}"
+            echo -e "${GREEN}║         LOGIN CREDENTIALS              ║${NC}"
+            echo -e "${GREEN}╠════════════════════════════════════════╣${NC}"
+            echo -e "${GREEN}║ Username: ${WHITE}$ADMIN_USER$(printf '%*s' $((20-${#ADMIN_USER})) '')${GREEN}║${NC}"
+            echo -e "${GREEN}║ Password: ${WHITE}$DEFAULT_PASS$(printf '%*s' $((20-${#DEFAULT_PASS})) '')${GREEN}║${NC}"
+            echo -e "${GREEN}╚════════════════════════════════════════╝${NC}"
+            
+            echo -e "${YELLOW}[✓] Disimpan di: /root/ptero_admin_access.txt${NC}"
+        else
+            echo -e "${RED}Failed!${NC}"
+        fi
+    else
+        echo -e "${RED}Failed to generate hash!${NC}"
+    fi
+}
+
+# Get all usernames
+get_all_usernames() {
+    echo -e "${CYAN}╔════════════════════════════════════════╗${NC}"
+    echo -e "${CYAN}║         DAFTAR USER PTERODACTYL        ║${NC}"
+    echo -e "${CYAN}╚════════════════════════════════════════╝${NC}"
+    
+    if command -v mysql &> /dev/null; then
+        mysql -h $DB_HOST -P $DB_PORT -u $DB_USERNAME -p$DB_PASSWORD $DB_DATABASE -e "
+        SELECT 
+            id as 'ID',
+            username as 'Username',
+            email as 'Email',
+            CASE WHEN root_admin = 1 THEN '✓ ADMIN' ELSE 'User' END as 'Role',
+            created_at as 'Created'
+        FROM users ORDER BY id LIMIT 20;" 2>/dev/null | column -t -s $'\t'
+        
+        if [ $? -ne 0 ]; then
+            echo -e "${RED}Gagal mengambil data user!${NC}"
+        fi
+    else
+        echo -e "${RED}MySQL client tidak ditemukan!${NC}"
+    fi
+}
+
+# Auto get admin username
+get_admin_username() {
+    echo -e "${PURPLE}[*] Mencari username admin...${NC}"
+    
+    if command -v mysql &> /dev/null; then
+        # Coba cari admin
+        ADMIN_INFO=$(mysql -h $DB_HOST -P $DB_PORT -u $DB_USERNAME -p$DB_PASSWORD $DB_DATABASE -e "
+        SELECT 
+            id,
+            username,
+            email,
+            name_first,
+            name_last,
+            root_admin
+        FROM users 
+        WHERE root_admin = 1 
+        ORDER BY id 
+        LIMIT 1;" 2>/dev/null)
+        
+        if [ -n "$ADMIN_INFO" ]; then
+            echo -e "${GREEN}Admin ditemukan!${NC}"
+            echo "$ADMIN_INFO" | column -t -s $'\t'
+        else
+            # Coba user ID 1
+            ADMIN_INFO=$(mysql -h $DB_HOST -P $DB_PORT -u $DB_USERNAME -p$DB_PASSWORD $DB_DATABASE -e "
+            SELECT 
+                id,
+                username,
+                email,
+                name_first,
+                name_last
+            FROM users 
+            WHERE id = 1
+            LIMIT 1;" 2>/dev/null)
+            
+            if [ -n "$ADMIN_INFO" ]; then
+                echo -e "${YELLOW}User ID 1 ditemukan (mungkin admin)${NC}"
+                echo "$ADMIN_INFO" | column -t -s $'\t'
+            else
+                echo -e "${RED}Tidak ada user ditemukan!${NC}"
+            fi
+        fi
+    fi
+}
+
+# Backup database
+backup_database() {
+    echo -e "${BLUE}[*] Membuat backup database...${NC}"
+    progress_bar 2
+    
+    BACKUP_FILE="/root/ptero_backup_$(date +%Y%m%d_%H%M%S).sql"
+    
+    if command -v mysqldump &> /dev/null; then
+        mysqldump -h $DB_HOST -P $DB_PORT -u $DB_USERNAME -p$DB_PASSWORD $DB_DATABASE > $BACKUP_FILE 2>/dev/null
+        
+        if [ $? -eq 0 ]; then
+            echo -e "${GREEN}[✓] Backup berhasil: $BACKUP_FILE${NC}"
+        else
+            echo -e "${RED}[✗] Backup gagal!${NC}"
+        fi
+    else
+        echo -e "${RED}[✗] mysqldump tidak ditemukan!${NC}"
+    fi
+}
+
+# System info lengkap
+system_info_full() {
+    echo -e "${WHITE}╔════════════════════════════════════════╗${NC}"
+    echo -e "${WHITE}║         SYSTEM INFORMATION             ║${NC}"
+    echo -e "${WHITE}╚════════════════════════════════════════╝${NC}"
+    
+    echo -e "${CYAN}Hostname    :${NC} $(hostname)"
+    echo -e "${CYAN}OS          :${NC} $(cat /etc/os-release | grep PRETTY_NAME | cut -d'"' -f2)"
+    echo -e "${CYAN}Kernel      :${NC} $(uname -r)"
+    echo -e "${CYAN}Uptime      :${NC} $(uptime -p)"
+    echo -e "${CYAN}CPU         :${NC} $(nproc) cores"
+    echo -e "${CYAN}RAM Total   :${NC} $(free -h | grep Mem | awk '{print $2}')"
+    echo -e "${CYAN}RAM Used    :${NC} $(free -h | grep Mem | awk '{print $3}')"
+    echo -e "${CYAN}RAM Free    :${NC} $(free -h | grep Mem | awk '{print $4}')"
+    echo -e "${CYAN}Disk Total  :${NC} $(df -h / | awk 'NR==2 {print $2}')"
+    echo -e "${CYAN}Disk Used   :${NC} $(df -h / | awk 'NR==2 {print $3}')"
+    echo -e "${CYAN}Disk Free   :${NC} $(df -h / | awk 'NR==2 {print $4}')"
+    echo -e "${CYAN}IP Public   :${NC} $(curl -s ifconfig.me 2>/dev/null || echo 'Unknown')"
+    echo -e "${CYAN}IP Local    :${NC} $(hostname -I | awk '{print $1}')"
+}
+
+# Pterodactyl info lengkap
+ptero_info_full() {
+    echo -e "${PURPLE}╔════════════════════════════════════════╗${NC}"
+    echo -e "${PURPLE}║         PTERODACTYL INFORMATION       ║${NC}"
+    echo -e "${PURPLE}╚════════════════════════════════════════╝${NC}"
+    
+    APP_NAME=$(grep APP_NAME $PTERO_DIR/.env | cut -d '=' -f2)
+    APP_URL=$(grep APP_URL $PTERO_DIR/.env | cut -d '=' -f2)
+    APP_TIMEZONE=$(grep APP_TIMEZONE $PTERO_DIR/.env | cut -d '=' -f2)
+    APP_ENV=$(grep APP_ENV $PTERO_DIR/.env | cut -d '=' -f2)
+    
+    echo -e "${CYAN}Install Path :${NC} $PTERO_DIR"
+    echo -e "${CYAN}App Name     :${NC} $APP_NAME"
+    echo -e "${CYAN}App URL      :${NC} $APP_URL"
+    echo -e "${CYAN}Timezone     :${NC} $APP_TIMEZONE"
+    echo -e "${CYAN}Environment  :${NC} $APP_ENV"
+    echo -e "${CYAN}DB Database  :${NC} $DB_DATABASE"
+    echo -e "${CYAN}DB User      :${NC} $DB_USERNAME"
+    echo -e "${CYAN}DB Host      :${NC} $DB_HOST:$DB_PORT"
+}
+
+# Create new admin user
+create_new_admin() {
+    echo -e "${GREEN}╔════════════════════════════════════════╗${NC}"
+    echo -e "${GREEN}║         CREATE NEW ADMIN USER         ║${NC}"
+    echo -e "${GREEN}╚════════════════════════════════════════╝${NC}"
+    
+    read -p "Username baru: " new_username
+    read -p "Email: " new_email
+    read -p "Nama depan: " new_first
+    read -p "Nama belakang: " new_last
+    
+    # Password default "1"
+    new_pass="1"
+    hash_pass=$(php -r "echo password_hash('$new_pass', PASSWORD_BCRYPT);" 2>/dev/null)
+    
+    # Insert ke database
+    mysql -h $DB_HOST -P $DB_PORT -u $DB_USERNAME -p$DB_PASSWORD $DB_DATABASE -e "
+    INSERT INTO users (uuid, username, email, name_first, name_last, password, root_admin, created_at, updated_at) 
+    VALUES (UUID(), '$new_username', '$new_email', '$new_first', '$new_last', '$hash_pass', 1, NOW(), NOW());" 2>/dev/null
+    
+    if [ $? -eq 0 ]; then
+        echo -e "${GREEN}[✓] Admin baru berhasil dibuat!${NC}"
+        echo -e "${YELLOW}Username: $new_username${NC}"
+        echo -e "${YELLOW}Password: 1${NC}"
+    else
+        echo -e "${RED}[✗] Gagal membuat admin!${NC}"
+    fi
+}
+
+# Enable debug mode
+enable_debug_mode() {
+    echo -e "${YELLOW}[*] Mengaktifkan debug mode...${NC}"
+    
+    sed -i 's/APP_DEBUG=false/APP_DEBUG=true/g' $PTERO_DIR/.env
+    sed -i 's/APP_ENV=production/APP_ENV=local/g' $PTERO_DIR/.env
+    
+    cd $PTERO_DIR
+    php artisan config:clear
+    php artisan cache:clear
+    
+    echo -e "${GREEN}[✓] Debug mode aktif!${NC}"
+}
+
+# Main menu dengan animasi
+main_menu() {
+    while true; do
+        echo ""
+        echo -e "${RED}╔════════════════════════════════════════╗${NC}"
+        echo -e "${RED}║            MAIN MENU                   ║${NC}"
+        echo -e "${RED}╠════════════════════════════════════════╣${NC}"
+        echo -e "${RED}║${YELLOW} 1.${WHITE} System Info Lengkap               ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW} 2.${WHITE} Pterodactyl Info                  ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW} 3.${WHITE} Daftar Semua User                 ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW} 4.${WHITE} Cari Admin Username               ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW} 5.${WHITE} RESET PASSWORD ADMIN (ID 1)       ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW}    ${WHITE}   └─ Password: ${GREEN}\"1\"${WHITE} (default)    ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW} 6.${WHITE} Create New Admin User              ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW}    ${WHITE}   └─ Auto password: ${GREEN}\"1\"${WHITE}         ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW} 7.${WHITE} Backup Database                    ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW} 8.${WHITE} Enable Debug Mode                  ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW} 9.${WHITE} FULL EXPLOIT (Jalankan Semua)      ${RED}║${NC}"
+        echo -e "${RED}║${YELLOW} 0.${WHITE} Exit                               ${RED}║${NC}"
+        echo -e "${RED}╚════════════════════════════════════════╝${NC}"
+        
+        echo ""
+        read -p "Pilih menu [0-9]: " menu_choice
+        
+        case $menu_choice in
+            1)
+                system_info_full
+                ;;
+            2)
+                ptero_info_full
+                ;;
+            3)
+                get_all_usernames
+                ;;
+            4)
+                get_admin_username
+                ;;
+            5)
+                reset_with_default
+                ;;
+            6)
+                create_new_admin
+                ;;
+            7)
+                backup_database
+                ;;
+            8)
+                enable_debug_mode
+                ;;
+            9)
+                echo -e "${RED}╔════════════════════════════════════════╗${NC}"
+                echo -e "${RED}║       FULL EXPLOIT MODE ACTIVE        ║${NC}"
+                echo -e "${RED}╚════════════════════════════════════════╝${NC}"
+                progress_bar 3
+                system_info_full
+                echo ""
+                ptero_info_full
+                echo ""
+                get_all_usernames
+                echo ""
+                get_admin_username
+                echo ""
+                backup_database
+                echo ""
+                reset_with_default
+                echo ""
+                enable_debug_mode
+                echo -e "${GREEN}[✓] FULL EXPLOIT SELESAI!${NC}"
+                ;;
+            0)
+                echo -e "${YELLOW}Terima kasih telah menggunakan Pterodactyl Ultimate Tool!${NC}"
+                exit 0
+                ;;
+            *)
+                echo -e "${RED}Pilihan tidak valid!${NC}"
+                ;;
+        esac
+        
+        echo ""
+        read -p "Tekan Enter untuk kembali ke menu..."
+    done
+}
+
+# Main execution
+clear
+check_root
+show_banner
+typing_effect "${WHITE}Selamat datang di Pterodactyl Ultimate Tool!${NC}"
+sleep 0.5
+find_ptero
+get_db_config
+
+typing_effect "${GREEN}Setup selesai! Memuat menu utama...${NC}"
+sleep 1
+clear
+show_banner
+main_menu
